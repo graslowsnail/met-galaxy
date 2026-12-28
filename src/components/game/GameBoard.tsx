@@ -20,7 +20,6 @@ import CongratsModal from './CongratsModal'
 
 const PILL = 'flex h-[30px] items-center justify-center gap-1.5 rounded-[12px] border border-white/40 bg-white/55 px-3 text-xs font-medium text-[#3c3931] shadow-sm backdrop-blur-[12px]'
 const AMBER = '#e8a020'
-const STRIP_H = 92
 
 const label = (c: GameTile | GameCard) => artworkLabel(c as never)
 // v2: the first sample stored a plain list of ids under the old key, which breaks this format.
@@ -51,39 +50,29 @@ const writeJson = (key: string, value: unknown) => {
 const applyMove = (stack: number[], m: Move) =>
   m.kind === 'step' ? [...stack, m.id] : stack.slice(0, Math.max(0, stack.indexOf(m.id)) + 1)
 
-function FocalCard({ card, target, hole }: { card: GameCard; target: GameCard; hole: Hole }) {
+// The TARGET is the centre of the screen. The tiles around it are the current artwork's closest matches;
+// the Path bar shows where you are and lets you jump back.
+function FocalCard({ target, hole }: { target: GameCard; hole: Hole }) {
+  const meta = [target.artist, target.date, target.department].filter(Boolean).join(' · ')
   return (
     <div
-      className="absolute z-10 flex flex-col rounded-[16px] bg-white/80 shadow-[0_10px_25px_-5px_rgb(0_0_0/0.15),0_4px_10px_-2px_rgb(0_0_0/0.1)] backdrop-blur-[10px]"
+      className="absolute z-10 flex flex-col overflow-hidden rounded-[22px] bg-white/85 shadow-[0_18px_40px_-12px_rgb(15_21_36/0.35),0_4px_10px_-2px_rgb(0_0_0/0.1)] backdrop-blur-[10px]"
       style={{ left: hole.x, top: hole.y, width: hole.w, height: hole.h }}
     >
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-t-[16px] bg-[#e9e6df]">
+      <div className="relative m-3 mb-0 min-h-0 flex-1 overflow-hidden rounded-[14px] bg-[#e1ddd3]">
         {/* The small tile image is already cached, so it shows at once while the full one loads. */}
-        {card.img && <img src={card.img} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-contain p-3" />}
-        {(card.full ?? card.img) && (
-          <ArtworkImage key={card.id} src={(card.full ?? card.img)!} alt={label(card)} width={hole.w} height={hole.h}
-            className="absolute inset-0 h-full w-full object-contain p-3" loading="eager" />
+        {target.img && <img src={target.img} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-contain p-2" />}
+        {(target.full ?? target.img) && (
+          <ArtworkImage src={(target.full ?? target.img)!} alt={`Target: ${label(target)}`} width={hole.w} height={hole.h}
+            className="absolute inset-0 h-full w-full object-contain p-2" loading="eager" />
         )}
-        <div className="absolute bottom-3 left-3 max-w-[calc(100%-24px)] truncate rounded-[10px] bg-white/85 px-3 py-1.5 text-xs font-medium text-[#3c3931] shadow-sm backdrop-blur-[8px]">
-          {label(card)}
+        <div className="absolute left-3 top-3 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[#3c3931]" style={{ background: AMBER }}>
+          Your target
         </div>
       </div>
-
-      <div className="relative flex items-center gap-3 border-t border-black/5 px-3" style={{ height: STRIP_H }}>
-        <div className="group relative h-[60px] w-[60px] shrink-0">
-          <div className="h-full w-full overflow-hidden rounded-[12px] border-2 bg-[#d3d0ca]" style={{ borderColor: 'rgba(212,161,26,0.72)', boxShadow: '0 0 0 3px rgba(232,160,32,0.18)' }}>
-            {target.img && <img src={target.img} alt={`Target: ${label(target)}`} className="h-full w-full object-cover" />}
-          </div>
-          {target.img && (
-            <img src={target.img} alt="" aria-hidden="true"
-              className="pointer-events-none absolute bottom-[68px] left-0 z-30 hidden w-52 rounded-[14px] border border-black/10 object-cover shadow-xl group-hover:block" />
-          )}
-        </div>
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: '#a06d16' }}>Your target</p>
-          <p className="truncate text-sm font-medium text-[#3c3931]">{label(target)}</p>
-          <p className="truncate text-xs text-[#8d887e]">{[target.date, target.department].filter(Boolean).join(' · ')}</p>
-        </div>
+      <div className="px-[22px] pb-4 pt-4">
+        <p className="font-serif text-2xl font-bold leading-tight text-[#3c3931]">{target.title ?? 'Untitled'}</p>
+        {meta && <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-[#6f6b62]">{meta}</p>}
       </div>
     </div>
   )
@@ -234,12 +223,14 @@ export default function GameBoard() {
     try { await navigator.clipboard.writeText(shareText); setShareStatus('copied') } catch { /* ignore */ }
   }, [shareText])
 
+  // The target card is about 428 x 523 on a 1440 x 900 screen (the mock-up), scaled down on smaller ones.
   const hole = useMemo<Hole>(() => {
-    let w = Math.min(400, Math.max(280, view.w * 0.27))
+    const ratio = 523 / 428
+    let w = Math.min(430, Math.max(260, view.w * 0.297))
     const maxH = view.h - 150
-    if (w + STRIP_H > maxH) w = Math.max(220, maxH - STRIP_H)
-    const h = w + STRIP_H
-    return { x: Math.round((view.w - w) / 2), y: Math.max(56, Math.round((view.h - 90 - h) / 2)), w: Math.round(w), h: Math.round(h) }
+    if (w * ratio > maxH) w = Math.max(220, maxH / ratio)
+    const h = w * ratio
+    return { x: Math.round((view.w - w) / 2), y: Math.max(56, Math.min(74, Math.round(view.h - 130 - h))), w: Math.round(w), h: Math.round(h) }
   }, [view])
 
   const history: NavigationHistoryItem[] = stack.map((id) => {
@@ -277,7 +268,7 @@ export default function GameBoard() {
       <div className="relative" style={{ width: view.w }}>
         <TileField tiles={shown.neighbors} viewW={view.w} viewH={view.h} hole={hole}
           pathIds={pathIds} targetId={puzzle.target.id} disabled={busy || solved} onPick={pick} />
-        <FocalCard card={shown.card} target={puzzle.target} hole={hole} />
+        <FocalCard target={puzzle.target} hole={hole} />
       </div>
 
       {notice && <p className="fixed inset-x-3 top-14 z-40 rounded-[12px] border border-red-300 bg-red-50/95 px-3 py-2 text-center text-xs text-red-800 lg:hidden">{notice}</p>}
