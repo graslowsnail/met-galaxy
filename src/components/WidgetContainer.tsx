@@ -1,6 +1,8 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
+import { Play } from "lucide-react"
 import { InfoWidget } from "./InfoWidget"
 import { SearchWidget } from "./SearchWidget"
 import { MostLikedWidget } from "./MostLikedWidget"
@@ -39,6 +41,17 @@ export function WidgetContainer({ onSearchResults, onClearSearch, searchQuery, o
     <>
       <div className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between p-3 sm:p-6">
         <div className="pointer-events-auto"><InfoWidget /></div>
+        <div className="pointer-events-auto absolute left-1/2 top-3 -translate-x-1/2 sm:top-6">
+          <Link
+            href="/play"
+            aria-label="Play the Daily Game"
+            className="relative flex h-[30px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[12px] border border-white/40 bg-white/55 px-3 text-xs font-medium text-[#3c3931] shadow-sm backdrop-blur-[12px] transition-colors hover:bg-white/75"
+          >
+            <Play size={14} className="text-[#3c3931]" fill="currentColor" />
+            <span className="hidden sm:inline">Play the Daily Game</span>
+            <span className="sm:hidden">Play daily</span>
+          </Link>
+        </div>
         <div className="pointer-events-auto"><MostLikedWidget onArtworkClick={onMostLikedArtworkClick} timelineRange={timelineRange} /></div>
       </div>
 
