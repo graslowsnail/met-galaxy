@@ -1,6 +1,4 @@
-// Client for the separate game service (met-galaxy-game). It never calls the main API's
-// GET /api/artworks/:id, which writes to the database.
-export const GAME_API_URL = process.env.NEXT_PUBLIC_GAME_API_URL ?? 'http://localhost:8090/api/game'
+import { API_CONFIG } from '@/types/api'
 
 export type GameCard = {
   id: number
@@ -61,8 +59,10 @@ export type Stats = {
 export type ResultResponse = Extract<CheckResponse, { valid: true }> & { firstAttempt: boolean; stats: Stats }
 
 async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${GAME_API_URL}${path}`, init)
-  if (!response.ok) throw new Error(`Game service said ${response.status}`)
+  const url = new URL(`${API_CONFIG.endpoints.game}${path}`, API_CONFIG.baseUrl)
+  const response = await fetch(url, init)
+  if (response.status === 503) throw new Error('The daily puzzle is temporarily unavailable.')
+  if (!response.ok) throw new Error(`Game request failed (${response.status})`)
   return response.json() as Promise<T>
 }
 

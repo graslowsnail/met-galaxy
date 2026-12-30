@@ -119,7 +119,7 @@ export default function GameBoard() {
     try {
       check = await checkRoute(played, p.offset)
     } catch {
-      setNotice('Could not check your route with the game service. Reload to try again.')
+      setNotice('Could not check your route. Reload to try again.')
       return
     }
     if (!check.valid) { setNotice(`Your route could not be verified: ${check.reason}`); return }
@@ -218,7 +218,7 @@ export default function GameBoard() {
     id === START ? { id: 'main-grid', title: 'the first page', artist: null, thumbnailUrl: null, isMainGrid: true } : barItem(id, tiles.current.get(id)))
 
   const page = 'min-h-screen bg-[#efece4] text-[#3c3931]'
-  if (error) return <main className={`${page} p-8`}>Could not load the game: {error}. Is the game service running on port 8090?</main>
+  if (error) return <main className={`${page} p-8`}>Could not load the game: {error}</main>
   if (!puzzle || !shown) return <main className={`${page} flex items-center justify-center`}><p className="text-sm text-[#8d887e]">Loading today&apos;s puzzle…</p></main>
 
   return (
