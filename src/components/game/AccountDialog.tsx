@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { authClient } from '@/lib/auth/client'
+import { authClient, authToken } from '@/lib/auth/client'
+import { checkUsername, saveUsername } from '@/lib/game-api'
 
 const FIELD = 'mt-1 w-full rounded-[12px] border border-[#3c3931]/20 bg-white px-3 py-2 text-sm text-[#3c3931] outline-none focus:border-[#3c3931]'
 const LINK = 'underline disabled:opacity-60'
@@ -21,6 +22,7 @@ export default function AccountDialog({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [step, setStep] = useState<Step>('sign-up')
   const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -53,13 +55,22 @@ export default function AccountDialog({ onClose }: { onClose: () => void }) {
     }
   }
 
+  // The username chosen at sign-up can only be saved once the player is signed in. If that fails,
+  // the end screen asks for one. The name check stops it from renaming a different account.
+  const finishSignIn = async (user: { name: string }) => {
+    if (username && user.name === username) {
+      try { await saveUsername(username, await authToken()) } catch { /* asked for on the end screen */ }
+    }
+    onClose()
+  }
+
   const sendCode = (kind: 'verify' | 'reset') => run(() => kind === 'verify'
     ? authClient.emailOtp.sendVerificationOtp({ email, type: 'email-verification' })
     : authClient.emailOtp.requestPasswordReset({ email }))
 
   const signIn = async (password: string) => {
     const { data, code } = await run(() => authClient.signIn.email({ email, password }))
-    if (data) onClose()
+    if (data) await finishSignIn(data.user)
     if (code === 'email_not_confirmed') {
       go('verify')
       await sendCode('verify')
@@ -73,14 +84,18 @@ export default function AccountDialog({ onClose }: { onClose: () => void }) {
     const otp = (form.get('code') as string | null)?.trim() ?? ''
 
     if (step === 'sign-up') {
-      const { data } = await run(() => authClient.signUp.email({ name: form.get('name') as string, email, password }))
+      const { data } = await run(async () => {
+        const { name } = await checkUsername(username)
+        setUsername(name)
+        return authClient.signUp.email({ name, email, password })
+      })
       // No token means Neon requires a confirmed email first, and has sent the code itself.
-      if (data) { if (data.token) onClose(); else go('verify') }
+      if (data) { if (data.token) await finishSignIn(data.user); else go('verify') }
     } else if (step === 'sign-in') {
       await signIn(password)
     } else if (step === 'verify') {
       const { data } = await run(() => authClient.emailOtp.verifyEmail({ email, otp }))
-      if (data) { if (data.token) onClose(); else go('sign-in', 'Email confirmed. You can sign in now.') }
+      if (data) { if (data.token) await finishSignIn(data.user); else go('sign-in', 'Email confirmed. You can sign in now.') }
     } else if (step === 'forgot') {
       const { data } = await sendCode('reset')
       if (data) go('reset')
@@ -108,7 +123,7 @@ export default function AccountDialog({ onClose }: { onClose: () => void }) {
   const hasAccountForm = step === 'sign-up' || step === 'sign-in'
   const newPassword = step === 'sign-up' || step === 'reset'
 
-  // ph-no-capture keeps the player's name and email out of PostHog recordings.
+  // ph-no-capture keeps the player's email out of PostHog recordings.
   // Keys stay inside the dialog because the game board treats Backspace as "go back one artwork".
   return (
     <dialog ref={dialog} onClose={onClose} onKeyDown={(e) => e.stopPropagation()} aria-labelledby="account-title"
@@ -123,8 +138,10 @@ export default function AccountDialog({ onClose }: { onClose: () => void }) {
       )}
       <form onSubmit={submit} className="mt-4 flex flex-col gap-3">
         {step === 'sign-up' && (
-          <label className="text-xs font-semibold">Name
-            <input name="name" type="text" autoComplete="name" required className={FIELD} />
+          <label className="text-xs font-semibold">Username
+            <input name="username" type="text" autoComplete="nickname" autoCapitalize="none" spellCheck={false} required minLength={3} maxLength={20}
+              value={username} onChange={(e) => setUsername(e.target.value)} className={FIELD} />
+            <span className="mt-1 block font-normal text-[#6f6b62]">Everyone sees this on the leaderboard.</span>
           </label>
         )}
         {(hasAccountForm || step === 'forgot') && (

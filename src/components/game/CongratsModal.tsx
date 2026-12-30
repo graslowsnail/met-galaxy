@@ -1,7 +1,7 @@
 'use client'
 
 // Shown when the target is reached. Left: the result and the route. Right: where the score
-// lands among everyone's, and the (not yet live) leaderboard.
+// lands among everyone's, and the leaderboard.
 import { useEffect, useRef, useState } from 'react'
 import { Flame } from 'lucide-react'
 import { artworkLabel } from '@/lib/share'
@@ -37,11 +37,11 @@ const CONFETTI = Array.from({ length: 26 }, (_, i) => ({
   size: 6 + (i % 4) * 3, color: ['#e8a020', '#d4a11a', '#3c3931', '#b3ada2', '#ffffff'][i % 5]!,
 }))
 
-export default function CongratsModal({ target, route, clicks, jumps, par, overPar, number, streak, stats, shareStatus, onShare, onClose }: {
+export default function CongratsModal({ target, route, clicks, jumps, par, overPar, number, streak, stats, shareStatus, onShare, onClose, saveToAccount }: {
   target: GameCard; route: GameTile[]
   clicks: number; jumps: number; par: number | null; overPar: number | null; number: number
   streak: number | null; stats: Stats | null
-  shareStatus: 'idle' | 'copied'; onShare: () => void; onClose: () => void
+  shareStatus: 'idle' | 'copied'; onShare: () => void; onClose: () => void; saveToAccount: () => Promise<void>
 }) {
   const next = useCountdown()
   const primary = useRef<HTMLButtonElement>(null)
@@ -115,7 +115,7 @@ export default function CongratsModal({ target, route, clicks, jumps, par, overP
           {/* Right: everyone else */}
           <div className="flex min-w-0 flex-col gap-4">
             <ScoreDistribution stats={stats} yourClicks={clicks} />
-            <LeaderboardPanel />
+            <LeaderboardPanel saveToAccount={saveToAccount} />
           </div>
         </div>
       </div>

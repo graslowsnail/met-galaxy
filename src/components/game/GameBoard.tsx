@@ -9,6 +9,7 @@ import { Flame, Info } from 'lucide-react'
 import NavigationOverlay, { NavigationThumbnail, type NavigationHistoryItem } from '@/components/similarity-field/NavigationOverlay'
 import { FractalWidget } from '@/components/FractalWidget'
 import ArtworkImage from '@/components/grid-legacy/grid/ArtworkImage'
+import { authToken } from '@/lib/auth/client'
 import { artworkLabel } from '@/lib/share'
 import {
   START, checkRoute, fetchNode, fetchPuzzle, submitResult,
@@ -27,7 +28,7 @@ const label = (c: GameTile | GameCard) => artworkLabel(c as never)
 const saveKey = (p: Puzzle) => `met-game:v4:${p.date}:${p.offset}`
 const STREAK_KEY = 'met-game:streak'
 
-// An anonymous id so each browser counts once per puzzle. Accounts will replace this.
+// An anonymous id so each guest counts once per puzzle. Signing in moves that score to the account.
 const PLAYER_KEY = 'met-game:player'
 const playerId = () => {
   const known = readJson<string>(PLAYER_KEY)
@@ -127,7 +128,7 @@ export default function GameBoard() {
     setResult(check)
     if (check.solved) {
       // Record the score and fetch everyone's. If this fails the player still gets their result.
-      try { setStats((await submitResult(played, p.offset, playerId())).stats) } catch { setStats(null) }
+      try { setStats((await submitResult(played, p.offset, playerId(), await authToken())).stats) } catch { setStats(null) }
       setShowCongrats(true)
       const prev = readJson<{ count: number; last: string }>(STREAK_KEY)
       const yesterday = new Date(Date.parse(p.date) - 86_400_000).toISOString().slice(0, 10)
@@ -168,6 +169,11 @@ export default function GameBoard() {
       }
     })()
   }, [load, finish])
+
+  // For a player who signs in on the end screen, after the score was saved as a guest's.
+  const saveToAccount = useCallback(async () => {
+    if (puzzle) setStats((await submitResult(moves, puzzle.offset, playerId(), await authToken())).stats)
+  }, [puzzle, moves])
 
   const stack = useMemo(() => walk(moves), [moves])
   const pathIds = useMemo(() => new Set(stack.map((s) => s.id)), [stack])
@@ -259,7 +265,7 @@ export default function GameBoard() {
           route={result.path.map((id) => tiles.current.get(id)).filter((t): t is GameTile => !!t)}
           clicks={result.clicks} jumps={moves.filter((m) => m.kind === 'back').length} par={par} overPar={overPar} number={puzzle.number}
           streak={streak?.count ?? null} stats={stats} shareStatus={shareStatus} onShare={share}
-          onClose={() => setShowCongrats(false)}
+          onClose={() => setShowCongrats(false)} saveToAccount={saveToAccount}
         />
       )}
 
