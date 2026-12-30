@@ -12,7 +12,8 @@ export default function AccountButton({ className }: { className: string }) {
   const [open, setOpen] = useState(false)
 
   // The game works without an account, so hide this when auth is unreachable or not configured.
-  if (isPending || error) return null
+  // An open dialog must stay mounted: the session is rechecked when a player comes back from their email.
+  if (!open && (isPending || error)) return null
 
   const signOut = async () => {
     setBusy(true)
