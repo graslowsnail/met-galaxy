@@ -2,6 +2,7 @@
 
 // A large look at one artwork and everything the game knows about it. It floats above the Path
 // bar while the target or the artwork you are on is hovered there, and costs no click.
+import { X } from 'lucide-react'
 import type { GameCard } from '@/lib/game-api'
 
 // The museum's data separates several values with "|" and sometimes puts markup in titles.
@@ -31,6 +32,11 @@ export default function ArtworkPreview({ card, tag, tagColor }: { card: GameCard
         .artwork-preview { animation: artwork-preview-in 160ms ease-out 120ms both }
         @media (prefers-reduced-motion: reduce) { .artwork-preview { animation: none } }
       `}</style>
+      {/* Touch only. The tap bubbles to the layer behind the card, which closes the preview. */}
+      <button type="button" aria-label="Close"
+        className="pointer-events-auto absolute right-5 top-5 z-10 hidden h-11 w-11 items-center justify-center rounded-full bg-white/90 text-[#3c3931] shadow-md group-data-touch:flex">
+        <X size={22} />
+      </button>
       <div className="relative m-3 min-h-0 min-w-0 flex-1 overflow-hidden rounded-[14px] bg-[#e1ddd3]">
         {/* The small image is already loaded, so it shows while the full one arrives. */}
         {card.img && <img src={card.img} alt="" className="absolute inset-0 h-full w-full object-contain p-2" />}

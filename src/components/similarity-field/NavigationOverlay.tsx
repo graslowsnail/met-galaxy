@@ -190,7 +190,7 @@ export const NavigationThumbnail = memo(function NavigationThumbnail({
       </button>
 
       {isHovered && preview && createPortal(
-        <div onClick={hidePreview} style={{ position: 'fixed', inset: 0, zIndex: 1001, pointerEvents: isTouch ? 'auto' : 'none' }}>
+        <div className="group" data-touch={isTouch || undefined} onClick={hidePreview} style={{ position: 'fixed', inset: 0, zIndex: 1001, pointerEvents: isTouch ? 'auto' : 'none' }}>
           {preview}
         </div>,
         document.body
