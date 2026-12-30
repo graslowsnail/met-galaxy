@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: 'Click your way between two artworks through visual similarity, in as few clicks as you can.',
 }
 
-export default function PlayPage() {
+export default function DailyPage() {
   return (
     <main className="min-h-screen bg-neutral-900">
       <GameBoard />

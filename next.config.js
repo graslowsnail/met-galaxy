@@ -6,6 +6,11 @@ const config = {
   async redirects() {
     return [
       {
+        source: "/play",
+        destination: "/daily",
+        permanent: false,
+      },
+      {
         source: "/art/:id",
         destination: "/?path=:id",
         permanent: false,

@@ -11,6 +11,7 @@ interface MostLikedWidgetProps {
   timelineRange: TimelineRange | null
 }
 
+/** @deprecated The Hall of Fame is retired. Keep its artwork grid for future collections. */
 export function MostLikedWidget({ onArtworkClick, timelineRange }: MostLikedWidgetProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [artworks, setArtworks] = useState<MostLikedArtwork[]>([])

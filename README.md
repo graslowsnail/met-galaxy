@@ -48,7 +48,7 @@ A Next.js frontend application for browsing and exploring artwork in an infinite
 
 5. Open [http://localhost:3000](http://localhost:3000) in your browser
 
-The [daily puzzle](http://localhost:3000/play) uses the same backend under `/api/game`.
+The [daily puzzle](http://localhost:3000/daily) uses the same backend under `/api/game`.
 Follow `docs/GAME.md` in `met-galaxy-backend` to set up the local puzzle data.
 
 ## API Integration
