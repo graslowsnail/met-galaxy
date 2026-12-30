@@ -12,7 +12,7 @@ A Next.js frontend application for browsing and exploring artwork in an infinite
 
 ## Tech Stack
 
-- [Next.js 15](https://nextjs.org) - React framework
+- [Next.js 16](https://nextjs.org) - React framework
 - [TypeScript](https://www.typescriptlang.org/) - Type safety
 - [Tailwind CSS](https://tailwindcss.com) - Styling
 - [Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API) - HTTP requests

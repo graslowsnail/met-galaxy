@@ -1,8 +1,8 @@
 /** @type {import("next").NextConfig} */
 const config = {
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+  // Stops `next dev` from writing an AGENTS.md into the repo.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   async redirects() {
     return [
       {
