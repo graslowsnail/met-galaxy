@@ -39,6 +39,14 @@ A Next.js frontend application for browsing and exploring artwork in an infinite
    NEXT_PUBLIC_API_URL=http://localhost:8080
    ```
 
+   Google sign-in on the daily puzzle is optional. Without these two settings the button is hidden:
+   ```bash
+   # Neon Console > Settings > Better Auth > Project Info
+   NEON_AUTH_BASE_URL=
+   # Generate with: openssl rand -base64 32
+   NEON_AUTH_COOKIE_SECRET=
+   ```
+
 4. Start the development server:
    ```bash
    npm run dev

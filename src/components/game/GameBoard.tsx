@@ -17,6 +17,7 @@ import {
 import GameField from './GameField'
 import CongratsModal from './CongratsModal'
 import ArtworkPreview from './ArtworkPreview'
+import AccountButton from './AccountButton'
 
 const PILL = 'flex h-[30px] items-center justify-center gap-1.5 rounded-[12px] border border-white/40 bg-white/55 px-3 text-xs font-medium text-[#3c3931] shadow-sm backdrop-blur-[12px]'
 const AMBER = '#e8a020'
@@ -242,6 +243,7 @@ export default function GameBoard() {
           Clicks <b className="text-sm">{clicks}</b>
           {par !== null && <> · Par <b className="text-sm">{par}</b></>}
         </div>
+        <AccountButton className={PILL} />
       </div>
 
       <GameField step={clicks} seed={(shown.card?.id ?? puzzle.target.id) + current.at} tiles={shown.neighbors}
