@@ -37,9 +37,9 @@ const CONFETTI = Array.from({ length: 26 }, (_, i) => ({
   size: 6 + (i % 4) * 3, color: ['#e8a020', '#d4a11a', '#3c3931', '#b3ada2', '#ffffff'][i % 5]!,
 }))
 
-export default function CongratsModal({ start, target, route, clicks, par, overPar, number, streak, stats, shareStatus, onShare, onClose }: {
-  start: GameCard; target: GameCard; route: GameTile[]
-  clicks: number; par: number | null; overPar: number | null; number: number
+export default function CongratsModal({ target, route, clicks, jumps, par, overPar, number, streak, stats, shareStatus, onShare, onClose }: {
+  target: GameCard; route: GameTile[]
+  clicks: number; jumps: number; par: number | null; overPar: number | null; number: number
   streak: number | null; stats: Stats | null
   shareStatus: 'idle' | 'copied'; onShare: () => void; onClose: () => void
 }) {
@@ -52,7 +52,6 @@ export default function CongratsModal({ start, target, route, clicks, par, overP
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const jumps = clicks - (route.length - 1)
   const needed = stats ? Math.max(0, stats.parUnlockAt - stats.players) : null
   const parLine = par !== null && overPar !== null
     ? `Par is ${par}, the average of everyone who has played. ${overPar === 0 ? 'You hit it exactly.' : overPar < 0 ? `You beat it by ${-overPar}.` : `You were ${overPar} over.`}`
@@ -84,7 +83,7 @@ export default function CongratsModal({ start, target, route, clicks, par, overP
             <h2 id="congrats-title" className="mt-1 font-serif text-3xl font-bold sm:text-4xl">Congratulations!</h2>
 
             <p className="mt-4 text-[15px] leading-relaxed text-[#4d5666]">
-              You got from <b className="text-[#3c3931]">{label(start)}</b> to <b className="text-[#3c3931]">{label(target)}</b> in
+              You reached <b className="text-[#3c3931]">{label(target)}</b> in
             </p>
             <p className="mt-1 font-serif text-6xl font-bold leading-none">
               {clicks}<span className="ml-2 text-xl font-semibold text-[#8d887e]">{clicks === 1 ? 'click' : 'clicks'}</span>

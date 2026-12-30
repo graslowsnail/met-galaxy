@@ -104,7 +104,7 @@ export default function RouteMap({ route, className = '' }: { route: GameTile[];
               <div key={t.id} className="route-stop absolute" style={{ left: p.x, top: p.y, width: map.size, height: map.size, animationDelay: `${Math.min(i * 70, 1400)}ms` }}>
                 <div className="h-full w-full overflow-hidden rounded-[14%] bg-[#d3d0ca] shadow-[0_3px_8px_rgba(60,57,49,0.35)]"
                   title={label(t)}
-                  style={{ border: `${Math.max(2, map.size * 0.05)}px solid ${last ? '#e8a020' : '#fffdf6'}` }}>
+                  style={{ border: `${Math.max(2, map.size * 0.05)}px solid #fffdf6` }}>
                   {t.img && <img src={t.img} alt="" className="h-full w-full object-cover" />}
                 </div>
                 {i === 0 && (
@@ -118,7 +118,7 @@ export default function RouteMap({ route, className = '' }: { route: GameTile[];
                   </svg>
                 )}
                 {!last && i > 0 && (
-                  <span className="absolute -bottom-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#fffdf6] px-1 text-[9px] font-bold text-[#8a7d5c] shadow ring-1 ring-[#d8d0bb]">{i}</span>
+                  <span className="absolute -bottom-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#fffdf6] px-1 text-[9px] font-bold text-[#8a7d5c] shadow ring-1 ring-[#d8d0bb]">{i + 1}</span>
                 )}
               </div>
             )

@@ -10,6 +10,8 @@ export type GameCard = {
   medium: string | null
   department: string | null
   classification: string | null
+  /** Missing until the game service runs on a snapshot that has it. */
+  culture?: string | null
   highlight: boolean
   hasDescription: boolean
   img: string | null
@@ -27,11 +29,14 @@ export type Puzzle = {
   parUnlockAt: number
   k: number
   offset: number
-  start: GameCard
   target: GameCard
 }
 
-export type NodeResponse = { card: GameCard; neighbors: GameTile[] }
+/** Stands for the first page of a round, wherever an artwork id is expected. */
+export const START = 0
+
+/** `card` is null on the first page, which belongs to no artwork. */
+export type NodeResponse = { card: GameCard | null; neighbors: GameTile[] }
 
 export type Move = { id: number; kind: 'step' | 'back' }
 
@@ -64,7 +69,7 @@ async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
 export const fetchPuzzle = (offset: number) =>
   getJson<Puzzle>(`/puzzle/today${offset ? `?n=${offset}` : ''}`)
 
-// `clicks` is how many moves have been made: the longer a round goes on, the more tiles lead toward the target.
+// `clicks` is how many clicks it took to get to this artwork: the more clicks, the closer its tiles sit to the target.
 export const fetchNode = (id: number, offset = 0, clicks = 0) => getJson<NodeResponse>(`/node/${id}?n=${offset}&c=${clicks}`)
 
 export const checkRoute = (moves: Move[], offset: number) =>

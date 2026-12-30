@@ -33,19 +33,30 @@ interface NavigationOverlayProps {
   onToggleLike?: () => void
   /** Whether the overlay should be visible */
   isVisible?: boolean
+  /** Shown at the start of the bar, before the path */
+  leading?: React.ReactNode
+  /** What clicking a path item does, in words. Defaults to "Return to ..." */
+  describeItem?: (item: NavigationHistoryItem) => string
+  /** Shown while the current item is hovered, instead of the small magnified thumbnail */
+  currentPreview?: React.ReactNode
 }
 
 /**
  * Individual thumbnail component for navigation history
  */
-const NavigationThumbnail = memo(function NavigationThumbnail({
+export const NavigationThumbnail = memo(function NavigationThumbnail({
   item,
   isCurrentFocal,
-  onClick
+  onClick,
+  label,
+  preview
 }: {
   item: NavigationHistoryItem
   isCurrentFocal: boolean
-  onClick: () => void
+  onClick?: () => void
+  label?: string
+  /** Shown while hovered, instead of the small magnified thumbnail */
+  preview?: React.ReactNode
 }) {
   const [isHovered, setIsHovered] = useState(false)
   const [previewRect, setPreviewRect] = useState<DOMRect | null>(null)
@@ -53,9 +64,11 @@ const NavigationThumbnail = memo(function NavigationThumbnail({
   const selectedBorder = '2px solid rgba(212, 161, 26, 0.72)'
   const selectedGlow = '0 0 0 3px rgba(232, 160, 32, 0.18), 0 8px 20px -10px rgba(160, 109, 22, 0.55)'
 
+  const hasPreview = Boolean(preview)
+
   const showPreview = () => {
     setIsHovered(true)
-    if (!item.isMainGrid && item.thumbnailUrl) {
+    if (!hasPreview && !item.isMainGrid && item.thumbnailUrl) {
       setPreviewRect(buttonRef.current?.getBoundingClientRect() ?? null)
     }
   }
@@ -65,18 +78,34 @@ const NavigationThumbnail = memo(function NavigationThumbnail({
     setPreviewRect(null)
   }
 
+  // A touch screen has no hover, so there a tap shows the preview and the next tap anywhere hides
+  // it. That second tap is caught by a layer over the page, so it never also lands on a tile.
+  const [isTouch, setIsTouch] = useState(false)
+
   return (
     <>
       <button
         ref={buttonRef}
         type="button"
-        onClick={onClick}
-        onMouseEnter={showPreview}
-        onMouseLeave={hidePreview}
+        onClick={() => {
+          if (hasPreview) showPreview()
+          onClick?.()
+        }}
+        // A click must not leave the focus here, or the preview would come back with the window.
+        onMouseDown={hasPreview ? (event) => event.preventDefault() : undefined}
+        onPointerDown={hasPreview ? (event) => setIsTouch(event.pointerType === 'touch') : undefined}
+        onPointerEnter={hasPreview ? (event) => {
+          if (event.pointerType === 'touch') return
+          setIsTouch(false)
+          showPreview()
+        } : undefined}
+        onPointerLeave={hasPreview ? hidePreview : undefined}
+        onMouseEnter={hasPreview ? undefined : showPreview}
+        onMouseLeave={hasPreview ? undefined : hidePreview}
         onFocus={showPreview}
         onBlur={hidePreview}
-        aria-label={item.isMainGrid ? 'Return to main gallery' : `Return to ${item.title ?? 'artwork'}`}
-        title={item.isMainGrid ? 'Main gallery' : item.title ?? 'Artwork'}
+        aria-label={label ?? (item.isMainGrid ? 'Return to main gallery' : `Return to ${item.title ?? 'artwork'}`)}
+        title={hasPreview ? undefined : label ?? (item.isMainGrid ? 'Main gallery' : item.title ?? 'Artwork')}
         style={{
           position: 'relative',
           width: '36px',
@@ -86,7 +115,7 @@ const NavigationThumbnail = memo(function NavigationThumbnail({
           border: 0,
           borderRadius: '10px',
           background: 'transparent',
-          cursor: 'pointer',
+          cursor: hasPreview ? 'default' : 'pointer',
           transition: 'opacity 160ms ease',
           opacity: isCurrentFocal || isHovered ? 1 : 0.82
         }}
@@ -160,7 +189,14 @@ const NavigationThumbnail = memo(function NavigationThumbnail({
         )}
       </button>
 
-      {previewRect && item.thumbnailUrl && typeof document !== 'undefined' && createPortal(
+      {isHovered && preview && createPortal(
+        <div onClick={hidePreview} style={{ position: 'fixed', inset: 0, zIndex: 1001, pointerEvents: isTouch ? 'auto' : 'none' }}>
+          {preview}
+        </div>,
+        document.body
+      )}
+
+      {!hasPreview && previewRect && item.thumbnailUrl && typeof document !== 'undefined' && createPortal(
         <div
           aria-hidden="true"
           className="path-thumbnail-preview"
@@ -206,9 +242,12 @@ const NavigationOverlay = memo(function NavigationOverlay({
   likeCount = 0,
   isLikeLoading = false,
   onToggleLike,
-  isVisible = true
+  isVisible = true,
+  leading,
+  describeItem,
+  currentPreview
 }: NavigationOverlayProps) {
-  if (!isVisible || navigationHistory.length === 0) {
+  if (!isVisible || (navigationHistory.length === 0 && !leading)) {
     return null
   }
 
@@ -236,8 +275,15 @@ const NavigationOverlay = memo(function NavigationOverlay({
         border: '1px solid rgba(15, 21, 36, 0.05)'
       }}
     >
+      {leading && (
+        <>
+          {leading}
+          {navigationHistory.length > 0 && <div aria-hidden="true" style={{ width: '1px', minWidth: '1px', height: '22px', backgroundColor: '#eae7e0' }} />}
+        </>
+      )}
+
       {/* Navigation breadcrumb text */}
-      <div
+      {navigationHistory.length > 0 && <div
         style={{
           fontSize: '13px',
           color: '#8d887e',
@@ -245,7 +291,7 @@ const NavigationOverlay = memo(function NavigationOverlay({
         }}
       >
         Path
-      </div>
+      </div>}
       
       {/* Thumbnail navigation items */}
       {visibleHistory.map((item, index) => {
@@ -259,6 +305,8 @@ const NavigationOverlay = memo(function NavigationOverlay({
               item={item}
               isCurrentFocal={isCurrentFocal}
               onClick={() => onNavigateToHistoryItem(item, actualIndex)}
+              label={describeItem?.(item)}
+              preview={isCurrentFocal ? currentPreview : undefined}
             />
             
             {/* Arrow separator between items */}
