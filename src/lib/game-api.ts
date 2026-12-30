@@ -58,11 +58,22 @@ export type Stats = {
 
 export type ResultResponse = Extract<CheckResponse, { valid: true }> & { firstAttempt: boolean; stats: Stats }
 
+export type LeaderboardRow = { rank: number; name: string; clicks: number; you: boolean }
+
+/** `you` is null for a guest. `name` is null until the player picks a username, `clicks` until they have a saved score. */
+export type Leaderboard = { rows: LeaderboardRow[]; you: { name: string | null; clicks: number | null } | null }
+
+const jsonHeaders = (token: string | null) =>
+  ({ 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) })
+
 async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
   const url = new URL(`${API_CONFIG.endpoints.game}${path}`, API_CONFIG.baseUrl)
   const response = await fetch(url, init)
   if (response.status === 503) throw new Error('The daily puzzle is temporarily unavailable.')
-  if (!response.ok) throw new Error(`Game request failed (${response.status})`)
+  if (!response.ok) {
+    const body = await response.json().catch(() => null) as { error?: string } | null
+    throw new Error(body?.error ?? `Game request failed (${response.status})`)
+  }
   return response.json() as Promise<T>
 }
 
@@ -79,9 +90,23 @@ export const checkRoute = (moves: Move[], offset: number) =>
     body: JSON.stringify({ moves, n: offset }),
   })
 
-export const submitResult = (moves: Move[], offset: number, player: string) =>
+export const submitResult = (moves: Move[], offset: number, player: string, token: string | null) =>
   getJson<ResultResponse>('/result', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: jsonHeaders(token),
     body: JSON.stringify({ moves, n: offset, player }),
+  })
+
+export const fetchLeaderboard = (token: string | null) =>
+  getJson<Leaderboard>('/leaderboard/today', { headers: jsonHeaders(token) })
+
+/** Throws, with a message for the player, when the username is invalid or taken. */
+export const checkUsername = (name: string) =>
+  getJson<{ name: string }>(`/player/available?name=${encodeURIComponent(name)}`)
+
+export const saveUsername = (name: string, token: string | null) =>
+  getJson<{ name: string }>('/player', {
+    method: 'PUT',
+    headers: jsonHeaders(token),
+    body: JSON.stringify({ name }),
   })
