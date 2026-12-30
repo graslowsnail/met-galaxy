@@ -101,12 +101,13 @@ function Ranking({ rows }: { rows: Leaderboard['rows'] }) {
   return (
     <ol className="mt-3 space-y-1.5">
       {rows.map((row, i) => (
+        // Solid colours: browser dark-mode tools leave dark text on a see-through row.
         <li key={row.name} aria-current={row.you || undefined}
-          className={`flex items-center gap-3 rounded-[10px] px-3 py-1.5 text-sm ${row.you ? 'bg-[#e8a020]/20 ring-1 ring-[#e8a020]/60' : 'bg-[#efece4]'} ${i === 10 ? '!mt-4' : ''}`}>
-          <span className="min-w-5 text-xs font-semibold tabular-nums text-[#6f6b62]"><span className="sr-only">Rank </span>{row.rank}</span>
+          className={`flex items-center gap-3 rounded-[10px] px-3 py-1.5 text-sm ${row.you ? 'bg-[#fbe6bd] text-[#3c3931] ring-1 ring-[#e8a020]' : 'bg-[#efece4] text-[#3c3931]'} ${i === 10 ? '!mt-4' : ''}`}>
+          <span className="min-w-5 text-xs font-semibold tabular-nums text-[#5a564d]"><span className="sr-only">Rank </span>{row.rank}</span>
           <span className="min-w-0 truncate font-medium">{row.name}</span>
-          {row.you && <span className="text-[10px] font-bold uppercase text-[#a06d16]">You</span>}
-          <span className="ml-auto whitespace-nowrap tabular-nums"><b>{row.clicks}</b> <span className="text-xs text-[#6f6b62]">{row.clicks === 1 ? 'click' : 'clicks'}</span></span>
+          {row.you && <span className="text-[10px] font-bold uppercase text-[#7a4f0a]">You</span>}
+          <span className="ml-auto whitespace-nowrap tabular-nums"><b>{row.clicks}</b> <span className="text-xs text-[#5a564d]">{row.clicks === 1 ? 'click' : 'clicks'}</span></span>
         </li>
       ))}
     </ol>
