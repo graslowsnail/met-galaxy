@@ -10,7 +10,7 @@ import type { ImageItem } from "@/components/grid-legacy/grid/types/grid"
 import { apiClient } from "@/lib/api-client"
 import { getVoterId } from "@/lib/likes"
 import { track } from "@/lib/analytics"
-import type { MostLikedArtwork, SearchResultItem, TimelineRange } from "@/types/api"
+import type { SearchResultItem, TimelineRange } from "@/types/api"
 
 const updatePathUrl = (artworkIds: number[], mode: 'push' | 'replace' = 'push') => {
   const url = new URL(window.location.href)
@@ -373,61 +373,6 @@ export default function HomeClient() {
     }
   }, [navigationHistory, searchState.results])
 
-  const handleMostLikedArtworkClick = useCallback((artwork: MostLikedArtwork) => {
-    searchPageAbortRef.current?.abort()
-    searchPageAbortRef.current = null
-    searchPageLoadingRef.current = false
-    setSearchState({
-      results: null,
-      query: "",
-      nextCursor: null,
-      hasMore: false,
-      isLoadingMore: false,
-    })
-    setSimilarityMode({
-      active: true,
-      artworkId: artwork.id,
-      artworkData: {
-        id: artwork.id,
-        objectId: artwork.objectId,
-        title: artwork.title,
-        artist: artwork.artist,
-        date: artwork.date,
-        department: artwork.department,
-        creditLine: artwork.creditLine,
-        description: artwork.description,
-        imageUrl: artwork.imageUrl,
-        originalImageUrl: artwork.originalImageUrl,
-        objectUrl: artwork.objectUrl,
-      },
-    })
-    setNavigationHistory([
-      {
-        id: 'main-grid',
-        title: 'Main Grid',
-        artist: null,
-        thumbnailUrl: null,
-        isMainGrid: true,
-      },
-      {
-        id: artwork.id,
-        objectId: artwork.objectId,
-        title: artwork.title,
-        artist: artwork.artist,
-        thumbnailUrl: artwork.imageUrl,
-      },
-    ])
-    updatePathUrl([artwork.id])
-    track('artwork_opened', {
-      artwork_id: artwork.id,
-      title: artwork.title,
-      artist: artwork.artist,
-      department: artwork.department,
-      source: 'most_liked',
-      depth: 1,
-    })
-  }, [])
-
   const handleSimilarityArtworkClick = useCallback((artwork: {
     id: number
     objectId?: number | null
@@ -710,7 +655,6 @@ export default function HomeClient() {
         onSearchResults={handleSearchResults}
         onClearSearch={handleClearSearch}
         searchQuery={searchState.query}
-        onMostLikedArtworkClick={handleMostLikedArtworkClick}
         timelineRange={timelineRange}
         onTimelineChange={handleTimelineChange}
       />

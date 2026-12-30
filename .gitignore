@@ -2,6 +2,8 @@
 
 # dependencies
 /node_modules
+# Keep local snapshots and scores private after moving the game to the backend.
+/game-service/
 /.pnp
 .pnp.js
 
