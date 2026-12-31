@@ -217,10 +217,13 @@ export default function GameBoard() {
   // Par is the community average and stays hidden until enough players have finished.
   const par = stats?.par ?? (result?.valid ? result.par : null) ?? puzzle?.par ?? null
   const overPar = par !== null && result?.valid ? result.clicks - par : null
+  const jumps = moves.filter((m) => m.kind === 'back').length
   const shareText = puzzle && result?.valid && result.solved
-    ? `Open Metropolitan daily #${puzzle.number}: ${result.clicks} clicks`
-      + (par !== null && overPar !== null ? ` (par ${par}), ${overPar === 0 ? 'on par' : overPar < 0 ? `${-overPar} under par` : `${overPar} over par`}` : '')
-      + (stats?.betterThanPct != null ? `, better than ${stats.betterThanPct}% of players` : '')
+    ? [
+        `Open Metropolitan #${puzzle.number}`,
+        `${result.clicks} ${result.clicks === 1 ? 'click' : 'clicks'}, ${jumps || 'no'} ${jumps === 1 ? 'dead end' : 'dead ends'}`,
+        'openmetropolitan.com/daily',
+      ].join('\n')
     : ''
   const share = useCallback(async () => {
     try { await navigator.clipboard.writeText(shareText); setShareStatus('copied') } catch { /* ignore */ }
@@ -277,7 +280,7 @@ export default function GameBoard() {
         <CongratsModal
           target={puzzle.target}
           route={result.path.map((id) => tiles.current.get(id)).filter((t): t is GameTile => !!t)}
-          clicks={result.clicks} jumps={moves.filter((m) => m.kind === 'back').length} par={par} overPar={overPar} number={puzzle.number}
+          clicks={result.clicks} jumps={jumps} par={par} overPar={overPar} number={puzzle.number}
           streak={streak?.count ?? null} stats={stats} shareStatus={shareStatus} onShare={share}
           onClose={() => setShowCongrats(false)} saveToAccount={saveToAccount}
         />
