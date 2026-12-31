@@ -90,7 +90,7 @@ export default function CongratsModal({ target, route, clicks, jumps, par, overP
             </p>
             <p className="mx-auto mt-3 max-w-[420px] text-sm text-[#6f6b62]">
               {parLine}
-              {jumps > 0 && <> Includes {jumps} {jumps === 1 ? 'jump' : 'jumps'} back.</>}
+              {jumps > 0 && <> Includes {jumps} {jumps === 1 ? 'dead end' : 'dead ends'}.</>}
             </p>
 
             <RouteMap route={route} className="mt-5 min-h-[260px] w-full flex-1" />

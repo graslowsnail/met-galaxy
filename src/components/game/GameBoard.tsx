@@ -254,19 +254,21 @@ export default function GameBoard() {
         </div>
       </div>
       <div className="fixed right-3 top-3 z-50 flex items-center gap-2 sm:right-4 sm:top-4">
-        {solved && !showCongrats && (
-          <button type="button" onClick={() => setShowCongrats(true)} className={`${PILL} transition-colors hover:bg-white/75`}>Results</button>
-        )}
         {streak &&<div className={PILL} title="Days in a row solved"><Flame size={15} style={{ color: AMBER }} />{streak.count}</div>}
         <div className={PILL} title={par === null ? `Daily #${puzzle.number} · par appears after ${puzzle.parUnlockAt} players have finished` : `Daily #${puzzle.number} · par is the average of all players`}>
           Clicks <b className="text-sm">{clicks}</b>
           {par !== null && <> · Par <b className="text-sm">{par}</b></>}
         </div>
         <AccountButton className={PILL} />
-        <button type="button" onClick={() => setShowHelp(true)} aria-label="How to play" title="How to play"
-          className={`${PILL} absolute right-0 top-full mt-2 transition-colors hover:bg-white/75 xl:static xl:mt-0`}>
-          <CircleHelp size={15} />
-        </button>
+        <div className="absolute right-0 top-full mt-2 flex gap-2 xl:static xl:mt-0">
+          {solved && !showCongrats && (
+            <button type="button" onClick={() => setShowCongrats(true)} className={`${PILL} transition-colors hover:bg-white/75`}>Results</button>
+          )}
+          <button type="button" onClick={() => setShowHelp(true)} aria-label="How to play" title="How to play"
+            className={`${PILL} transition-colors hover:bg-white/75`}>
+            <CircleHelp size={15} />
+          </button>
+        </div>
       </div>
 
       <GameField step={clicks} seed={(shown.card?.id ?? puzzle.target.id) + current.at} tiles={shown.neighbors}
