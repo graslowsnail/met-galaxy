@@ -5,7 +5,7 @@
 // The target sits in the middle, surrounded by the tiles for the artwork you are on.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Flame, Info } from 'lucide-react'
+import { CircleHelp, Flame, Info } from 'lucide-react'
 import NavigationOverlay, { NavigationThumbnail, type NavigationHistoryItem } from '@/components/similarity-field/NavigationOverlay'
 import { FractalWidget } from '@/components/FractalWidget'
 import ArtworkImage from '@/components/grid-legacy/grid/ArtworkImage'
@@ -19,6 +19,7 @@ import GameField from './GameField'
 import CongratsModal from './CongratsModal'
 import ArtworkPreview from './ArtworkPreview'
 import AccountButton from './AccountButton'
+import HowToPlay from './HowToPlay'
 
 const PILL = 'flex h-[30px] items-center justify-center gap-1.5 rounded-[12px] border border-white/40 bg-white/55 px-3 text-xs font-medium text-[#3c3931] shadow-sm backdrop-blur-[12px]'
 const AMBER = '#e8a020'
@@ -27,6 +28,7 @@ const label = (c: GameTile | GameCard) => artworkLabel(c as never)
 // The version goes up when saved routes stop replaying, so they start fresh. v4: no starting artwork.
 const saveKey = (p: Puzzle) => `met-game:v4:${p.date}:${p.offset}`
 const STREAK_KEY = 'met-game:streak'
+const HELP_KEY = 'met-game:help-seen'
 
 // An anonymous id so each guest counts once per puzzle. Signing in moves that score to the account.
 const PLAYER_KEY = 'met-game:player'
@@ -46,6 +48,11 @@ const readJson = <T,>(key: string): T | null => {
 }
 const writeJson = (key: string, value: unknown) => {
   try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* storage unavailable */ }
+}
+
+// The game saves something under this prefix as soon as anyone plays or closes the instructions.
+const isFirstVisit = () => {
+  try { return !Object.keys(localStorage).some((key) => key.startsWith('met-game:')) } catch { return true }
 }
 
 /** An artwork on the path. Its tiles depend on `at`, the clicks it took to get there, so going back shows the page you left. */
@@ -101,6 +108,7 @@ export default function GameBoard() {
   const [notice, setNotice] = useState<string | null>(null)
   const [stats, setStats] = useState<Stats | null>(null)
   const [showCongrats, setShowCongrats] = useState(false)
+  const [showHelp, setShowHelp] = useState(false)
   const tiles = useRef(new Map<number, GameTile>())
   const nodes = useRef(new Map<string, NodeResponse>())
 
@@ -141,6 +149,7 @@ export default function GameBoard() {
 
   useEffect(() => {
     const offset = Number(new URLSearchParams(window.location.search).get('n')) || 0
+    const firstVisit = isFirstVisit()
     void (async () => {
       try {
         const p = await fetchPuzzle(offset)
@@ -163,6 +172,7 @@ export default function GameBoard() {
         }
         setShown(first)
         setPuzzle(p); setMoves(saved); setStreak(readJson(STREAK_KEY))
+        setShowHelp(firstVisit)
         if (top === p.target.id) await finish(p, saved)
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Could not reach the game service')
@@ -250,6 +260,10 @@ export default function GameBoard() {
           {par !== null && <> · Par <b className="text-sm">{par}</b></>}
         </div>
         <AccountButton className={PILL} />
+        <button type="button" onClick={() => setShowHelp(true)} aria-label="How to play" title="How to play"
+          className={`${PILL} absolute right-0 top-full mt-2 transition-colors hover:bg-white/75 xl:static xl:mt-0`}>
+          <CircleHelp size={15} />
+        </button>
       </div>
 
       <GameField step={clicks} seed={(shown.card?.id ?? puzzle.target.id) + current.at} tiles={shown.neighbors}
@@ -288,6 +302,7 @@ export default function GameBoard() {
         shareStatus={shareStatus}
       />
       <FractalWidget />
+      {showHelp && <HowToPlay onClose={() => { setShowHelp(false); writeJson(HELP_KEY, true) }} />}
     </main>
   )
 }
