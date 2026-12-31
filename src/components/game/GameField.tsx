@@ -16,11 +16,11 @@ import { CHUNK_HEIGHT, CHUNK_WIDTH } from '@/components/similarity-field/utils/c
 import type { GameTile } from '@/lib/game-api'
 import { recycleTiles, type PlacedTile } from './recycle-tiles'
 
-type TileState = { pathIds: Set<number>; disabled: boolean }
+type TileState = { pathIds: Set<number>; targetId: number; disabled: boolean }
 type PickHandler = (tile: GameTile, e: MouseEvent) => void
 
-const Tile = memo(function Tile({ placed, inPath, disabled, onPick, onFocus }: {
-  placed: PlacedTile; inPath: boolean; disabled: boolean
+const Tile = memo(function Tile({ placed, inPath, isTarget, disabled, onPick, onFocus }: {
+  placed: PlacedTile; inPath: boolean; isTarget: boolean; disabled: boolean
   onPick: PickHandler; onFocus: (e: FocusEvent<HTMLElement>) => void
 }) {
   const { tile, first, x, y, h } = placed
@@ -33,7 +33,7 @@ const Tile = memo(function Tile({ placed, inPath, disabled, onPick, onFocus }: {
       // Only the first copy is announced and tabbable, so nobody has to step through the repeats.
       aria-hidden={first ? undefined : true}
       tabIndex={first ? 0 : -1}
-      aria-label={inPath ? `Go back to ${label}` : label}
+      aria-label={isTarget ? `Target: ${label}` : inPath ? `Go back to ${label}` : label}
       title={inPath ? `Go back to ${label} (costs a click)` : undefined}
       onClick={(e) => onPick(tile, e)}
       onFocus={onFocus}
@@ -49,16 +49,23 @@ const Tile = memo(function Tile({ placed, inPath, disabled, onPick, onFocus }: {
         <span className="block truncate font-medium">{tile.title ?? 'Untitled'}</span>
         {tile.artist && <span className="block truncate text-white/80">{tile.artist}</span>}
       </span>
+      {isTarget && (
+        <span aria-hidden="true" className="game-target-glow pointer-events-none absolute inset-0 rounded-[inherit]">
+          <span className="absolute right-1 top-[14%] size-5" />
+          <span className="absolute bottom-1 left-[18%] size-4" style={{ animationDelay: '2s' }} />
+          <span className="absolute left-1 top-[30%] size-4.5" style={{ animationDelay: '4s' }} />
+        </span>
+      )}
     </button>
   )
 })
 
 // Memoized, so dragging moves the layer without redrawing its tiles.
-const Chunk = memo(function Chunk({ tiles, pathIds, disabled, onPick, onFocus }: TileState & {
+const Chunk = memo(function Chunk({ tiles, pathIds, targetId, disabled, onPick, onFocus }: TileState & {
   tiles: PlacedTile[]; onPick: PickHandler; onFocus: (e: FocusEvent<HTMLElement>) => void
 }) {
   return tiles.map((p) => (
-    <Tile key={p.index} placed={p} inPath={pathIds.has(p.tile.id)}
+    <Tile key={p.index} placed={p} inPath={pathIds.has(p.tile.id)} isTarget={p.tile.id === targetId}
       disabled={disabled} onPick={onPick} onFocus={onFocus} />
   ))
 })
@@ -68,8 +75,6 @@ export default function GameField({ step, seed, tiles, pathIds, targetId, disabl
   step: number
   seed: number
   tiles: GameTile[]
-  /** Only decides where the target may land. Its tile must look like any other. */
-  targetId: number
   onPick: (tile: GameTile) => void
   /** The target card. The one in the middle is the real one, the rest are copies of it. */
   children: ReactNode
@@ -142,12 +147,46 @@ export default function GameField({ step, seed, tiles, pathIds, targetId, disabl
       onPointerCancel={handlePointerCancel}
       onClickCapture={handleClickCapture}
     >
+      <style>{`
+        .game-target-glow::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          border-radius: inherit;
+          box-shadow: inset 0 0 0 2px #e8a020, inset 0 0 17px 3px #ffca57;
+          opacity: .6;
+          animation: target-pulse 6s ease-in-out infinite;
+        }
+        @keyframes target-pulse {
+          0%, 100% { opacity: .36 }
+          50% { opacity: .95 }
+        }
+        .game-target-glow > span {
+          filter: drop-shadow(0 0 3px #ffb72e) drop-shadow(0 0 1px #fff4cc);
+          opacity: 0;
+          animation: target-glint 6s ease-in-out infinite;
+        }
+        .game-target-glow > span::before {
+          content: '';
+          display: block;
+          height: 100%;
+          background: #fffbe6;
+          clip-path: polygon(50% 0, 59% 40%, 100% 50%, 59% 60%, 50% 100%, 41% 60%, 0 50%, 41% 40%);
+        }
+        @keyframes target-glint {
+          0%, 36%, 100% { opacity: 0; transform: scale(.4) rotate(-12deg) }
+          18% { opacity: 1; transform: scale(1) rotate(0) }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .game-target-glow::before, .game-target-glow > span { animation: none }
+        }
+      `}</style>
       <div className="absolute left-1/2 top-1/2" style={{ transform: `translate3d(${translate.x}px, ${translate.y}px, 0)`, willChange: 'transform' }}>
         {chunks.map(({ x, y }) => {
           const placed = tilesOf(x, y)
           if (placed) {
             return (
-              <Chunk key={`${step}:${x},${y}`} tiles={placed} pathIds={pathIds}
+              <Chunk key={`${step}:${x},${y}`} tiles={placed} pathIds={pathIds} targetId={targetId}
                 disabled={disabled} onPick={pick} onFocus={reveal} />
             )
           }
